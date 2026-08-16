@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making videos — Claude + KIE (Seedance / Omni)</title>
+<style>
+  :root{
+    --ink:#1c1a17;
+    --ink-soft:#5b5651;
+    --paper:#faf8f5;
+    --card:#ffffff;
+    --line:#e6e0d8;
+    --accent:#b4552d;
+    --accent-soft:#fdf0e9;
+    --green:#3f6b47;
+    --green-soft:#eef4ef;
+    --amber:#8a6a1f;
+    --amber-soft:#fbf4e2;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:56px 24px 96px}
+  header{border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:44px}
+  .kicker{
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin:0 0 10px
+  }
+  h1{font-size:clamp(30px,5vw,42px);line-height:1.12;margin:0 0 14px;letter-spacing:-.02em}
+  .lede{font-size:18px;color:var(--ink-soft);margin:0;max-width:60ch}
+  h2{
+    font-size:22px;letter-spacing:-.01em;margin:56px 0 6px;
+    display:flex;align-items:baseline;gap:12px
+  }
+  h2 .num{
+    font-size:13px;font-weight:700;color:var(--accent);
+    background:var(--accent-soft);border-radius:999px;
+    width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+    flex:none;align-self:center
+  }
+  h3{font-size:16px;margin:28px 0 8px;letter-spacing:-.01em}
+  p{margin:12px 0}
+  .sub{color:var(--ink-soft);margin-top:0}
+  ul,ol{padding-left:22px;margin:12px 0}
+  li{margin:7px 0}
+  strong{font-weight:650}
+  code{
+    font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:#f1ece5;border-radius:4px;padding:2px 6px
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:22px 24px;margin:20px 0
+  }
+  .quote{
+    background:var(--card);border-left:3px solid var(--accent);
+    border-radius:0 8px 8px 0;padding:16px 20px;margin:16px 0;
+    font-size:15px;color:var(--ink)
+  }
+  .quote .who{
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:700;margin-bottom:8px
+  }
+  /* pipeline */
+  .pipe{margin:28px 0 8px}
+  .pipe svg{width:100%;height:auto;display:block}
+  .pipe-legend{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:14px;margin-top:18px
+  }
+  .pipe-legend div{font-size:13.5px;color:var(--ink-soft)}
+  .pipe-legend b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
+  td:first-child{font-weight:600;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  .yes{color:var(--green);font-weight:650}
+  .no{color:var(--ink-soft)}
+  /* formula */
+  .formula{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px;margin:18px 0
+  }
+  .chip{
+    border-radius:8px;padding:8px 12px;font-size:13.5px;font-weight:600;line-height:1.3
+  }
+  .chip small{display:block;font-weight:400;font-size:11.5px;opacity:.75;margin-top:2px}
+  .c1{background:var(--accent-soft);color:#8f4222}
+  .c2{background:var(--green-soft);color:#2f5636}
+  .c3{background:var(--amber-soft);color:#71571a}
+  .c4{background:#eef1f6;color:#3d4a5e}
+  .dot{color:var(--ink-soft);font-weight:700}
+  /* callouts */
+  .warn,.tip{
+    border-radius:10px;padding:16px 18px;margin:18px 0;font-size:15px
+  }
+  .warn{background:var(--amber-soft);border:1px solid #ecdcb0}
+  .tip{background:var(--green-soft);border:1px solid #cfe0d3}
+  .warn b,.tip b{display:block;margin-bottom:4px}
+  /* rules grid */
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:20px 0}
+  .rule{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .rule b{display:block;font-size:15px;margin-bottom:4px}
+  .rule span{font-size:13.5px;color:var(--ink-soft)}
+  /* toc + part dividers */
+  .toc{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .toc a{
+    flex:1 1 220px;text-decoration:none;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-size:14.5px
+  }
+  .toc a b{
+    display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:3px
+  }
+  .toc a:hover{border-color:var(--accent)}
+  .part{
+    margin:64px 0 0;padding:10px 0 0;border-top:2px solid var(--ink);
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    font-weight:700;color:var(--ink)
+  }
+  header + .part{margin-top:0;border-top:none;padding-top:0}
+  .part + h2{margin-top:18px}
+  h2 .num.alpha{background:#eef1f6;color:#3d4a5e}
+  ol.steps li{margin:14px 0}
+  /* checklist */
+  .check{list-style:none;padding:0}
+  .check li{
+    padding-left:32px;position:relative;margin:10px 0;font-size:15px
+  }
+  .check li::before{
+    content:"";position:absolute;left:0;top:3px;width:18px;height:18px;
+    border:2px solid var(--accent);border-radius:5px
+  }
+  footer{
+    margin-top:64px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--ink-soft)
+  }
+  @media (max-width:560px){
+    .wrap{padding:36px 18px 72px}
+    td:first-child{white-space:normal}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="kicker">Production guide</p>
+  <h1>Making videos with Claude&nbsp;+&nbsp;KIE</h1>
+  <p class="lede">You bring three images and one sentence. Claude handles the rest and hands you back a video file. Here is how to get it right the first time — and, in part two, how to build the setup if nobody has done it for you.</p>
+  <nav class="toc">
+    <a href="#using"><b>Part 1</b> Using the pipeline</a>
+    <a href="#building"><b>Part 2</b> Building it — once</a>
+    <a href="#appendix"><b>Appendix</b> Windows install, from scratch</a>
+  </nav>
+</header>
+
+<p class="part" id="using">Part 1 — Using the pipeline</p>
+
+<h2><span class="num">1</span> How it works</h2>
+<p class="sub">Three players, one person to talk to: you only ever talk to Claude.</p>
+
+<div class="pipe">
+<svg viewBox="0 0 800 190" role="img" aria-label="Pipeline diagram: you, Claude, KIE, video model, MP4 file">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b4552d"/>
+    </marker>
+  </defs>
+  <g font-family="-apple-system,Segoe UI,Helvetica,Arial" >
+    <rect x="8" y="52" width="132" height="76" rx="12" fill="#ffffff" stroke="#e6e0d8"/>
+    <text x="74" y="82" text-anchor="middle" font-size="15" font-weight="650" fill="#1c1a17">You</text>
+    <text x="74" y="102" text-anchor="middle" font-size="11.5" fill="#5b5651">3 images + 1 sentence</text>
+
+    <rect x="178" y="52" width="132" height="76" rx="12" fill="#fdf0e9" stroke="#eecbb8"/>
+    <text x="244" y="82" text-anchor="middle" font-size="15" font-weight="650" fill="#8f4222">Claude</text>
+    <text x="244" y="102" text-anchor="middle" font-size="11.5" fill="#8f4222">writes the prompt, drives</text>
+
+    <rect x="348" y="52" width="132" height="76" rx="12" fill="#ffffff" stroke="#e6e0d8"/>
+    <text x="414" y="82" text-anchor="middle" font-size="15" font-weight="650" fill="#1c1a17">KIE</text>
+    <text x="414" y="102" text-anchor="middle" font-size="11.5" fill="#5b5651">the platform</text>
+
+    <rect x="518" y="52" width="132" height="76" rx="12" fill="#ffffff" stroke="#e6e0d8"/>
+    <text x="584" y="76" text-anchor="middle" font-size="15" font-weight="650" fill="#1c1a17">The model</text>
+    <text x="584" y="96" text-anchor="middle" font-size="11.5" fill="#5b5651">Seedance 2</text>
+    <text x="584" y="112" text-anchor="middle" font-size="11.5" fill="#5b5651">or Gemini Omni</text>
+
+    <rect x="688" y="52" width="104" height="76" rx="12" fill="#eef4ef" stroke="#cfe0d3"/>
+    <text x="740" y="82" text-anchor="middle" font-size="15" font-weight="650" fill="#2f5636">.mp4</text>
+    <text x="740" y="102" text-anchor="middle" font-size="11.5" fill="#2f5636">delivered</text>
+
+    <line x1="146" y1="90" x2="170" y2="90" stroke="#b4552d" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="316" y1="90" x2="340" y2="90" stroke="#b4552d" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="486" y1="90" x2="510" y2="90" stroke="#b4552d" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="656" y1="90" x2="680" y2="90" stroke="#b4552d" stroke-width="2" marker-end="url(#ar)"/>
+
+    <text x="244" y="26" text-anchor="middle" font-size="11" fill="#5b5651">you write in plain English</text>
+    <text x="584" y="164" text-anchor="middle" font-size="11" fill="#5b5651">2 to 5 minutes of compute</text>
+  </g>
+</svg>
+</div>
+
+<div class="pipe-legend">
+  <div><b>You</b>Supply the raw material: the reference images and what should happen.</div>
+  <div><b>Claude</b>Turns your request into technical instructions, submits it, watches it, retrieves the file.</div>
+  <div><b>KIE</b>The service hosting the video models, billing per second generated.</div>
+  <div><b>The model</b>The engine that actually makes the moving images.</div>
+</div>
+
+<p>Worth stressing: <strong>there is nothing to install, nothing to configure, no code to write.</strong> It all happens inside the conversation with Claude.</p>
+
+
+<h2><span class="num">2</span> What to prepare</h2>
+<p class="sub">Five minutes of preparation saves an hour of misfires.</p>
+
+<h3>The reference images</h3>
+<p>The model needs to <strong>see</strong> what it is animating. A written description will not do — it will invent a different face on every attempt. So prepare image files, typically three:</p>
+<ul>
+  <li><strong>The character</strong> — sharp face, head-and-shoulders or wider.</li>
+  <li><strong>The item</strong> — the product or prop being handled, on a plain background.</li>
+  <li><strong>The setting</strong> — where the scene takes place.</li>
+</ul>
+<p>You can give fewer (just a character), or many more if you go through Seedance, which takes up to nine references.</p>
+
+<div class="warn">
+  <b>Mistake number one</b>
+  Writing "a brunette woman in her thirties in a beige jacket" instead of attaching her photo. The result will be generic and different from shot to shot. <strong>Always files or links, never descriptions.</strong>
+</div>
+
+<h3>The action sentence</h3>
+<p>One thing happens. Not three. In eight seconds, "she picks up the item, walks across the room and opens the door" produces rushed mush. "She turns the item over in her hands and looks up" produces an actual shot.</p>
+
+
+<h2><span class="num">3</span> How to ask for it</h2>
+<p class="sub">The message to send Claude — drop the images into the conversation, add two lines.</p>
+
+<div class="quote">
+  <div class="who">Your message to Claude</div>
+  "Here are three references: the character, the canteen, the car interior.<br>
+  Make me a vertical 8-second shot: she turns the canteen over in her hands, exhales, and looks out the window. Late afternoon light.<br>
+  You pick the model and the camera move."
+</div>
+
+<p>That is all. Claude will: check the available credit, upload the images, write the technical prompt (including the camera move, which it infers from the scene), launch the generation, wait, and hand you the file. It does not need you to approve each step.</p>
+
+<div class="tip">
+  <b>What you can override if you care</b>
+  Duration, aspect ratio, model, camera move, file name, destination folder. Say nothing and Claude uses the defaults described further down.
+</div>
+
+
+<h2><span class="num">4</span> Seedance or Omni?</h2>
+<p class="sub">Two engines, two trade-offs. When in doubt, let Claude decide — but here is the logic.</p>
+
+<table>
+  <thead>
+    <tr><th>&nbsp;</th><th>Seedance 2 Fast</th><th>Gemini Omni Video</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Duration</td><td>4 to 15 seconds</td><td>4, 6, 8 or 10 seconds</td></tr>
+    <tr><td>Image quality</td><td>720p maximum</td><td class="yes">up to 4K</td></tr>
+    <tr><td>Reference images</td><td class="yes">up to 9</td><td>several</td></tr>
+    <tr><td>Video or audio references</td><td class="yes">yes</td><td class="no">no</td></tr>
+    <tr><td>Vertical format</td><td>native</td><td>native</td></tr>
+    <tr><td>Rough cost</td><td>~$0.06 per second</td><td>market rate</td></tr>
+    <tr><td>Sound</td><td>can be switched on</td><td>model-driven</td></tr>
+  </tbody>
+</table>
+
+<div class="rules">
+  <div class="rule"><b>Take Seedance if…</b><span>you need more than 8&nbsp;seconds, a lot of references, or you want to supply a video clip or an audio track as a model. You accept 720p.</span></div>
+  <div class="rule"><b>Take Omni if…</b><span>you want resolution — 4K — with several stills and up to 10&nbsp;seconds.</span></div>
+</div>
+
+<p class="sub" style="font-size:14px">Worth knowing: KIE also hosts Veo&nbsp;3.1 (best fidelity, but 8&nbsp;seconds maximum and 3&nbsp;references) and Kling&nbsp;3.0 (multi-shot sequences). If your scene needs several cuts or dialogue, say so — Claude will switch to those.</p>
+
+
+<h2><span class="num">5</span> The recipe for a good shot</h2>
+<p class="sub">The prompt does not describe what we see. It describes what moves.</p>
+
+<p>The images carry appearance — face, clothing, product design, colours. The prompt carries movement. If you re-describe the character in writing, the model gets two competing versions and averages them: that is exactly how a face starts to drift.</p>
+
+<div class="formula">
+  <span class="chip c1">Camera move<small>slow push-in, revolving shot…</small></span>
+  <span class="dot">·</span>
+  <span class="chip c2">Subject action<small>what they do</small></span>
+  <span class="dot">·</span>
+  <span class="chip c3">One small change<small>a look, a turn of the head</small></span>
+  <span class="dot">·</span>
+  <span class="chip c4">Light, atmosphere<small>the mood</small></span>
+</div>
+
+<div class="quote">
+  <div class="who">Full example</div>
+  "Slow push-in from the passenger seat. She turns the canteen over in her hands, exhales, and looks out the side window. Late afternoon light through the windshield, dust in the air."
+</div>
+
+<p>Notice what is <em>missing</em>: her face, her outfit, the canteen's design, the model of car. All of that is already in the images.</p>
+
+<h3>Which camera move?</h3>
+<p>Claude infers it from your scene, along four typical situations:</p>
+<table>
+  <tbody>
+    <tr><td>Character alone</td><td>Approach, slow circle around, pull-back, walk-in entrance.</td></tr>
+    <tr><td>Character + item</td><td>Push-in on the gesture, over-the-shoulder, revolving around the pair.</td></tr>
+    <tr><td>Moving through a space</td><td>Tracking alongside, push-through a foreground element, crane.</td></tr>
+    <tr><td>Several characters</td><td>Reveal one then the other, camera between them, wide establishing into detail.</td></tr>
+  </tbody>
+</table>
+
+
+<h2><span class="num">6</span> The five rules that change everything</h2>
+
+<div class="rules">
+  <div class="rule"><b>Vertical, 9:16</b><span>All these models do it natively. Never generate 16:9 planning to crop later — you would lose the composition.</span></div>
+  <div class="rule"><b>8 seconds or less</b><span>Past that, the scene falls apart. Two 8-second shots beat one 15-second shot.</span></div>
+  <div class="rule"><b>One action only</b><span>One action, plus one small change. That is the most an 8-second window holds.</span></div>
+  <div class="rule"><b>Frame tight</b><span>In vertical, a wide shot reads as empty. Head-and-shoulders over full-body. Favour vertical moves — crane, tilt — over horizontal pans.</span></div>
+  <div class="rule"><b>No names, no brands</b><span>Real people's names and brand names trip the content filter. Say "a steel canteen", not the brand. Never minors in a scene, however innocuous.</span></div>
+</div>
+
+
+<h2><span class="num">7</span> What happens next</h2>
+<ul>
+  <li><strong>2 to 3 minutes</strong> for fast models, <strong>5 minutes and up</strong> for quality models. Go do something else meanwhile; Claude is watching.</li>
+  <li><strong>The file comes back into the conversation</strong>, and can be saved straight into your video folder. A generation does not end at "it's ready" — you must leave with the <code>.mp4</code>.</li>
+  <li><strong>Credit is checked first</strong>, so you do not run dry halfway through a batch.</li>
+</ul>
+
+
+<h2><span class="num">8</span> When it goes wrong</h2>
+<table>
+  <thead><tr><th>Symptom</th><th>Likely cause and fix</th></tr></thead>
+  <tbody>
+    <tr><td>Generation rejected</td><td>Content filter, almost always: a proper name, a brand, an ambiguous phrasing. Rewrite as a generic description.</td></tr>
+    <tr><td>The face drifts</td><td>The prompt re-describes the character. Delete every physical description; let the reference image do the work.</td></tr>
+    <tr><td>Confused, rushed shot</td><td>Too many actions in the window. Keep one.</td></tr>
+    <tr><td>The frame feels empty</td><td>Camera move too wide for vertical. Tighten the framing.</td></tr>
+    <tr><td>You can't seem to improve it</td><td>You are changing too much at once. Change <strong>one</strong> thing per attempt: the camera, or the action, or the light.</td></tr>
+  </tbody>
+</table>
+
+<div class="tip">
+  <b>How to iterate</b>
+  Iterate on a fast model, then re-run the chosen shot at top quality. Paying for slow renders across five failed attempts is the fastest way to burn the budget.
+</div>
+
+
+<h2><span class="num">9</span> Checklist before launching</h2>
+<ul class="check">
+  <li>My reference images are <strong>files or links</strong>, not sentences.</li>
+  <li>My scene fits into <strong>one action</strong> plus a small change.</li>
+  <li>No <strong>real names or brands</strong> anywhere in my request.</li>
+  <li>I stated the <strong>duration</strong> if I want anything other than 8&nbsp;seconds.</li>
+  <li>I know <strong>where the file should land</strong> at the end.</li>
+</ul>
+
+<p class="part" id="building">Part 2 — Building the pipeline</p>
+
+<p class="sub" style="margin-top:14px">This part is done <strong>once</strong>, on the machine that will be used for production. Allow thirty minutes. After that nobody touches it again: only part&nbsp;1 remains.</p>
+
+<div class="card">
+  <b>The four pieces to assemble</b>
+  <table style="margin-bottom:0">
+    <tbody>
+      <tr><td>A KIE account</td><td>It owns the models and does the billing. It needs a key and credit on it.</td></tr>
+      <tr><td>A connector</td><td>The small program that lets Claude call KIE on its own, without you opening a browser.</td></tr>
+      <tr><td>A playbook</td><td>A rules document Claude reads automatically: which models, which settings, which traps.</td></tr>
+      <tr><td>Preferences</td><td>Your production constants — format, duration, output folder — so they never need repeating.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2><span class="num alpha">A</span> Open the KIE account</h2>
+<ol class="steps">
+  <li>Create an account on <code>kie.ai</code>.</li>
+  <li>Go to <code>kie.ai/api-key</code> and generate an <strong>API key</strong>. It is a long string of characters: treat it like a password. It should never go into an email, a code repository or a screenshot.</li>
+  <li><strong>Top up the credit.</strong> Billing is usage-based, per second generated — on the order of a few cents per second on the fast models. Twenty dollars or so covers a testing phase comfortably.</li>
+  <li>Keep two pages in mind: <code>kie.ai/pricing</code> for today's real rates, <code>kie.ai/logs</code> to see exactly what each generation cost.</li>
+</ol>
+
+<div class="warn">
+  <b>One key, one place</b>
+  The key goes into the connector's configuration, and nowhere else. It should never be typed into the conversation with Claude: the connector holds it, and Claude uses it without seeing it.
+</div>
+
+<h2><span class="num alpha">B</span> Connect KIE to Claude</h2>
+<p>This is the step that turns "Claude can talk about video" into "Claude makes the video". You add a <strong>KIE connector</strong> to the Claude desktop app, paste the key into it, and restart the app.</p>
+
+<p>Once connected, Claude gains exactly five capabilities — everything the pipeline needs:</p>
+<table>
+  <tbody>
+    <tr><td>Upload a file</td><td>Publish a local image so the model can read it. Essential: models only work from web addresses, never from a path on your disk.</td></tr>
+    <tr><td>Submit a job</td><td>Send the scene to the chosen model and get back a task number.</td></tr>
+    <tr><td>Track progress</td><td>Poll that number every fifteen seconds until it is done. Also used to read the credit balance.</td></tr>
+    <tr><td>Download</td><td>Pull back the finished <code>.mp4</code>.</td></tr>
+    <tr><td>Read a model's docs</td><td>Fetch a model's exact settings when Claude is unsure — these models change fast.</td></tr>
+  </tbody>
+</table>
+
+<div class="tip">
+  <b>The test that proves it is wired up</b>
+  Just ask: "<em>What is my KIE credit balance?</em>" If Claude answers with a number, the connection is good. If it says it has no tool for that, the connector is not active — restart the app, then check the key was actually saved.
+</div>
+
+<h2><span class="num alpha">C</span> Write the playbook</h2>
+<p>Without a playbook you re-explain the same things every session: which model to use, which format, why the character must not be described in words. The playbook is a document Claude consults automatically whenever video comes up. It is <strong>the heart of the pipeline</strong> — the connector is only plumbing.</p>
+
+<p>What it should contain, in this order:</p>
+<ol class="steps">
+  <li><strong>The main trap, first.</strong> Here: KIE has two different ways of being called depending on the model, and confusing them is failure cause number one. A playbook opens with whatever breaks most often.</li>
+  <li><strong>The model selection table</strong> — durations, resolutions, number of references, cost. The one from part&nbsp;1.</li>
+  <li><strong>The standard sequence</strong> — check credit, upload images in parallel, write the prompt, submit, poll, download, deliver. With the explicit instruction: <em>never stop at "it's ready"</em>, always bring back the file.</li>
+  <li><strong>Ready-made recipes</strong> — the exact setup for the case that comes up constantly (character&nbsp;+ item&nbsp;+ setting, vertical), so nobody reinvents it.</li>
+  <li><strong>The prompt-writing rules</strong> — the camera&nbsp;· action&nbsp;· change&nbsp;· light formula, and the ban on re-describing the images.</li>
+  <li><strong>Known traps</strong>, one per line. Every time a generation fails for a silly reason, a line gets added here. The playbook grows with experience — that is its job.</li>
+</ol>
+
+<p>In practice it is a folder with one main rules file, plus one or two detailed appendices consulted only when needed (the full parameter tables, the prompt-writing guide). It gets installed into Claude once; from then on it triggers by itself on words like "video", "clip", "vertical", "Seedance".</p>
+
+<h2><span class="num alpha">D</span> Lock in the preferences</h2>
+<p>Last step, and the highest-return one: write down your production constants, so Claude applies them without being asked again.</p>
+<div class="rules">
+  <div class="rule"><b>Format</b><span>Vertical 9:16 by default, always.</span></div>
+  <div class="rule"><b>Duration</b><span>8&nbsp;seconds maximum unless explicitly asked otherwise.</span></div>
+  <div class="rule"><b>References</b><span>Ask for files or links up front; never accept a written description instead.</span></div>
+  <div class="rule"><b>Autonomy</b><span>Run the chain end to end, without asking for confirmation at each step.</span></div>
+  <div class="rule"><b>Output</b><span>A fixed destination folder, and a stable naming scheme like <code>subject_mode_timestamp.mp4</code>.</span></div>
+  <div class="rule"><b>Iteration</b><span>Fast model by default; quality model reserved for the final render.</span></div>
+</div>
+
+<h2><span class="num alpha">E</span> The acceptance test</h2>
+<p>Do not validate the install on a complicated scene — you would not know what failed. Run the minimal test:</p>
+<ul class="check">
+  <li>A <strong>single</strong> reference image, a character on a neutral backdrop.</li>
+  <li>One sentence: "slow push-in, she turns her head toward the camera".</li>
+  <li>8&nbsp;seconds, vertical, fast model.</li>
+  <li>The <code>.mp4</code> lands in the right folder, without you having to prompt Claude again.</li>
+</ul>
+<p>If those four pass, the pipeline is built. Adding the item, the setting, sound, 4K — those are only variations.</p>
+
+<div class="warn">
+  <b>The three start-up failures</b>
+  <strong>Claude can't find the tool</strong>&nbsp;→ the connector is not loaded, restart the app. <strong>Authentication error</strong>&nbsp;→ key pasted wrong, often a stray space at the start or end. <strong>Payment error</strong>&nbsp;→ credit exhausted, top up; this is exactly why the playbook requires checking the balance before launching a batch.
+</div>
+
+<p class="part" id="appendix">Appendix — Installing on a Windows PC, from scratch</p>
+
+<p class="sub" style="margin-top:14px">For someone with nothing installed. Thirty minutes, two downloads, one copy-paste. No technical knowledge required — but follow the order: each step assumes the previous one.</p>
+
+<h3>Before you start</h3>
+<ul>
+  <li>A PC running <strong>Windows&nbsp;10 or 11</strong>.</li>
+  <li>A <strong>Claude account</strong> on a plan that includes Cowork.</li>
+  <li>A payment method to <strong>fund KIE</strong> (budget around twenty dollars to start).</li>
+</ul>
+
+<h3>1 · Install the Claude app</h3>
+<p>Download the desktop app from <code>claude.ai/download</code>, run the <code>.exe</code>, sign in. The desktop app is <strong>required</strong>: it is the only version that can run a local connector and write into folders on the PC.</p>
+
+<h3>2 · Install Node.js</h3>
+<p>The KIE connector is a small program that needs Node.js to run. Download the <strong>LTS</strong> version from <code>nodejs.org</code>, run the installer, accept the defaults.</p>
+<p>Check it worked: open <strong>PowerShell</strong> (Windows key, type "powershell", Enter) and type:</p>
+<p><code>node --version</code></p>
+<p>A version number should appear. If Windows says the command is unknown, sign out of Windows and back in — the install only takes effect on a new session.</p>
+
+<h3>3 · Get the KIE key</h3>
+<p>Account on <code>kie.ai</code>, then <code>kie.ai/api-key</code>: generate a key, copy it, add credit. Paste the key into Notepad while you wait for the next step — <strong>and delete that file once the install is done</strong>.</p>
+
+<h3>4 · Wire up the connector</h3>
+<p>In Claude: <strong>Settings → Extensions</strong>. Two routes, try the first one:</p>
+
+<div class="card">
+  <b>Route A — the extension directory</b>
+  <p style="margin-bottom:0">Click "Browse extensions" and search for "KIE". If an extension exists, it installs in one click and you only have to paste the key when prompted. Skip straight to step&nbsp;5.</p>
+</div>
+
+<div class="card">
+  <b>Route B — manual configuration</b>
+  <p>If nothing turns up in the directory: <strong>Settings → Extensions → Advanced settings</strong>, and edit the configuration file. To open it directly: <strong>Windows&nbsp;+&nbsp;R</strong>, type <code>%APPDATA%\Claude</code>, Enter — the file is called <code>claude_desktop_config.json</code>. Open it with Notepad and paste in:</p>
+  <pre style="background:#f1ece5;border-radius:8px;padding:14px;overflow-x:auto;font:12.5px/1.6 ui-monospace,Consolas,monospace;margin:12px 0">{
+  "mcpServers": {
+    "kie": {
+      "command": "npx",
+      "args": ["-y", "@felores/kie-ai-mcp-server"],
+      "env": {
+        "KIE_AI_API_KEY": "PASTE-THE-KEY-HERE"
+      }
+    }
+  }
+}</pre>
+  <p style="margin-bottom:0">Replace <code>PASTE-THE-KEY-HERE</code> with the key, keeping the quotation marks. Save, close.</p>
+</div>
+
+<p><strong>Then quit Claude completely</strong> — not just close the window: right-click the icon in the notification area, bottom right, then "Quit". Relaunch.</p>
+
+<h3>5 · Verify</h3>
+<p>In a conversation: "<em>What is my KIE credit balance?</em>" A number in reply&nbsp;= it's wired up. Otherwise, see the failures below.</p>
+
+<h3>6 · Install the playbook</h3>
+<p>This is the rules document described in part&nbsp;2. It installs under <strong>Settings → Capabilities&nbsp;/&nbsp;Skills</strong>, by importing the supplied file. Without it the pipeline still works, but everything has to be re-explained each session.</p>
+
+<h3>7 · Prepare the output folder</h3>
+<p>Create a dedicated folder, for example <code>C:\Users\&lt;name&gt;\Videos\AI</code>, and tell Claude about it once: "<em>always save videos to this folder</em>".</p>
+<p class="sub" style="font-size:14px">Careful if the Documents or Videos folders are synced with OneDrive: the real path changes and files can end up in the cloud. A folder created at the root of the user profile, outside OneDrive, avoids the problem.</p>
+
+<h3>8 · Run tasks "on your computer"</h3>
+<p>A Cowork task can run in the cloud or on the PC. For this pipeline it must be <strong>on your computer</strong>: that is the only way to reach the local connector and write straight into the output folder. The choice is made when starting the task, in the picker at the top right; the default setting lives under <strong>Settings → Cowork</strong>.</p>
+
+<h3>9 · Acceptance test</h3>
+<p>The minimal test from section&nbsp;E: one image, one sentence, 8&nbsp;seconds, vertical. If the <code>.mp4</code> lands in the right folder, the install is validated.</p>
+
+<div class="warn">
+  <b>Typical Windows failures</b>
+  <strong>"npx is not recognized"</strong> → Node.js missing, or the Windows session was not restarted since installing it.<br>
+  <strong>The connector does not appear</strong> → Claude was not really quit; it is still running in the notification area.<br>
+  <strong>Authentication error</strong> → a stray space when pasting the key, or the quotation marks deleted by accident.<br>
+  <strong>Nothing happens on first run</strong> → antivirus blocking the connector's first launch; allow it, then relaunch.<br>
+  <strong>Payment error</strong> → KIE credit exhausted.
+</div>
+
+<footer>
+  Technical markers: KIE, base <code>api.kie.ai</code> — Seedance&nbsp;2 Fast (<code>bytedance/seedance-2-fast</code>), Gemini Omni Video (<code>gemini-omni-video</code>), Veo&nbsp;3.1, Kling&nbsp;3.0. Prices move: check <code>kie.ai/pricing</code>. You do not need any of this to do the work — it is here in case someone technical picks up the subject.
+</footer>
+
+</div>
+</body>
+</html>
